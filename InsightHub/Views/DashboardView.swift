@@ -55,15 +55,6 @@ struct DashboardView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                // Test API navigation
-                NavigationLink {
-                    MockAPIServiceTestView()
-                } label: {
-                    Image(systemName: "flask.fill")
-                }
-            }
-            
-            ToolbarItem(placement: .secondaryAction) {
                 // Refresh button
                 Button {
                     Task {
@@ -156,15 +147,6 @@ struct DashboardView: View {
     private var contentView: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // Refresh info
-                if let lastRefresh = viewModel.lastRefreshDate {
-                    Text(viewModel.lastRefreshText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.top, 8)
-                }
-                
                 // Statistics section
                 if !viewModel.dashboardData.statistics.isEmpty {
                     statisticsSection
@@ -200,21 +182,44 @@ struct DashboardView: View {
                 .font(.title3)
                 .fontWeight(.bold)
             
-            // StatisticsGrid: Row-aware height syncing
-            // Minden sorban a kártyák egyforma magasak lesznek
-            StatisticsGrid(
-                statistics: viewModel.dashboardData.statistics,
-                columns: isCompact ? 2 : 3  // iPhone: 2, iPad: 3
-            )
+            // Grid vagy Lista layout device alapján
+            if isCompact {
+                // iPhone: 2 oszlopos grid
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    ForEach(viewModel.dashboardData.statistics) { stat in
+                        StatisticCard(statistic: stat)
+                    }
+                }
+            } else {
+                // iPad: 3 oszlopos grid
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    ForEach(viewModel.dashboardData.statistics) { stat in
+                        StatisticCard(statistic: stat)
+                    }
+                }
+            }
         }
     }
     
     // MARK: - Users Section
     private var usersSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Felhasználók (\(viewModel.dashboardData.users.count))")
-                .font(.title3)
-                .fontWeight(.bold)
+            HStack {
+                Text("Felhasználók (\(viewModel.dashboardData.users.count))")
+                    .font(.title3)
+                    .fontWeight(.bold)
+                
+                Spacer()
+                
+                // Navigate to full user list
+                NavigationLink {
+                    UserListView()
+                } label: {
+                    Text("Mind")
+                        .font(.subheadline)
+                        .foregroundStyle(.blue)
+                }
+            }
             
             ForEach(viewModel.dashboardData.users.prefix(5)) { user in
                 UserRow(user: user)

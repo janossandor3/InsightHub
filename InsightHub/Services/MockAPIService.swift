@@ -133,6 +133,59 @@ actor MockAPIService {
         return statistics
     }
     
+    // MARK: - User Detail Endpoints (async let példához)
+    
+    /// User post-jainak száma lekérése
+    /// **async let pattern:** Párhuzamos fetch-hez
+    /// - Parameter userID: User azonosító
+    /// - Returns: Post-ok száma
+    func fetchUserPostCount(userID: Int) async throws -> Int {
+        print("🌐 [MockAPI] Fetching post count for user \(userID)...")
+        
+        try await simulateNetworkDelay()
+        try simulateRandomError()
+        
+        let count = Int.random(in: 5...50)
+        
+        print("✅ [MockAPI] User \(userID) has \(count) posts")
+        
+        return count
+    }
+    
+    /// User comment-jeinek száma lekérése
+    /// **async let pattern:** Párhuzamos fetch-hez
+    /// - Parameter userID: User azonosító
+    /// - Returns: Comment-ek száma
+    func fetchUserCommentCount(userID: Int) async throws -> Int {
+        print("🌐 [MockAPI] Fetching comment count for user \(userID)...")
+        
+        try await simulateNetworkDelay()
+        try simulateRandomError()
+        
+        let count = Int.random(in: 10...100)
+        
+        print("✅ [MockAPI] User \(userID) has \(count) comments")
+        
+        return count
+    }
+    
+    /// User aktivitási score lekérése
+    /// **async let pattern:** Párhuzamos fetch-hez
+    /// - Parameter userID: User azonosító
+    /// - Returns: Aktivitási score (0-100)
+    func fetchUserActivityScore(userID: Int) async throws -> Double {
+        print("🌐 [MockAPI] Fetching activity score for user \(userID)...")
+        
+        try await simulateNetworkDelay()
+        try simulateRandomError()
+        
+        let score = Double.random(in: 0...100)
+        
+        print("✅ [MockAPI] User \(userID) activity score: \(String(format: "%.1f", score))")
+        
+        return score
+    }
+    
     // MARK: - Network Simulation Helpers
     
     /// Hálózati késleltetés szimulációja

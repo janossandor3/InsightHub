@@ -33,17 +33,46 @@ final class DashboardViewModel: ObservableObject {
     
     // MARK: - Dependencies
     
-    /// Repository dependency (Dependency Injection)
-    private let repository: DashboardRepository
+    /// Repository dependency (Protocol-based Dependency Injection)
+    /// **Miért Protocol?**
+    /// - SOLID: Dependency Inversion Principle
+    /// - Tesztelhetőség: Mock repository injection
+    /// - Flexibility: Több implementáció lehetséges
+    private let repository: any DashboardRepositoryProtocol
     
     // MARK: - Initialization
     
     /// Dependency Injection az init-ben
-    /// Default value: DashboardRepository() (könnyű használat)
-    /// Testing: init(repository: MockRepository())
-    init(repository: DashboardRepository = DashboardRepository()) {
+    /// **Protocol-based:**
+    /// - Production: `DashboardRepository()` (default)
+    /// - Testing: `MockDashboardRepository()`
+    /// - Offline: `OfflineDashboardRepository()`
+    ///
+    /// **Miért `any DashboardRepositoryProtocol`?**
+    /// Swift 5.7+ existential type syntax
+    /// - `any` = type-erased protocol
+    /// - Actor + Protocol kompatibilitás
+    ///
+    /// **Automatikus betöltés:**
+    /// Init-ben elindítunk egy Task-ot ami meghívja a loadData()-t.
+    /// Ez biztosítja, hogy a ViewModel létrejötte után azonnal
+    /// elkezdődik az adatok betöltése.
+    ///
+    /// **Miért Task és nem await?**
+    /// - init nem lehet async (Swift limitáció)
+    /// - Task létrehoz async context-et
+    /// - Non-blocking: init azonnal visszatér
+    /// - Background fetch indul
+    init(repository: any DashboardRepositoryProtocol = DashboardRepository()) {
         self.repository = repository
         print("🎬 DashboardViewModel initialized")
+        
+        // Automatikus betöltés indítása
+        // Task: async context létrehozása
+        // @MainActor miatt a Task is Main thread-en fut
+        Task {
+            await loadData()
+        }
     }
     
     // MARK: - Public Methods
@@ -71,7 +100,7 @@ final class DashboardViewModel: ObservableObject {
         do {
             // 2. Repository hívás: Párhuzamos fetch (TaskGroup)
             // await: suspend point, nem blokkolja a Main thread-et
-            let data = try await repository.fetchAllData()
+            let data = try await repository.fetchAllData(forceRefresh: false)
             
             // 3. Success: UI State frissítése
             dashboardData = data
@@ -137,18 +166,6 @@ final class DashboardViewModel: ObservableObject {
     /// Van-e bármilyen adat
     var hasData: Bool {
         !dashboardData.isEmpty
-    }
-    
-    /// Formázott utolsó frissítés string
-    /// Példa: "Frissítve: 5 perce"
-    var lastRefreshText: String {
-        guard let lastRefreshDate else {
-            return "Még nem töltve"
-        }
-        
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .full
-        return "Frissítve: \(formatter.localizedString(for: lastRefreshDate, relativeTo: Date()))"
     }
 }
 
